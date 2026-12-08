@@ -83,7 +83,7 @@
   ];
   function renderFilters() {
     $("filters").innerHTML = FILTERS.map(function (f) {
-      return '<div class="fchip' + (state.filter === f.id ? " on" : "") + '" data-f="' + f.id + '">' + f.label + '</div>';
+      return '<button type="button" class="fchip' + (state.filter === f.id ? " on" : "") + '" data-f="' + f.id + '">' + f.label + '</button>';
     }).join("");
     Array.prototype.forEach.call($("filters").querySelectorAll(".fchip"), function (el) {
       el.onclick = function () { state.filter = el.getAttribute("data-f"); renderFilters(); renderOrders(); };
@@ -190,9 +190,9 @@
   function renderSvcCats() {
     var box = $("svcCats");
     var cats = C.categories || [];
-    var html = '<div class="fchip' + (state.cat === "all" ? " on" : "") + '" data-cat="all">الكل</div>';
+    var html = '<button type="button" class="fchip' + (state.cat === "all" ? " on" : "") + '" data-cat="all">الكل</button>';
     cats.forEach(function (c) {
-      html += '<div class="fchip' + (state.cat === c.id ? " on" : "") + '" data-cat="' + SH.esc(c.id) + '">' + SH.esc(c.name) + '</div>';
+      html += '<button type="button" class="fchip' + (state.cat === c.id ? " on" : "") + '" data-cat="' + SH.esc(c.id) + '">' + SH.esc(c.name) + '</button>';
     });
     box.innerHTML = html;
     Array.prototype.forEach.call(box.querySelectorAll(".fchip"), function (el) {

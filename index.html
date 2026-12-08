@@ -154,9 +154,9 @@
   function renderChips() {
     var box = document.getElementById("chips");
     var cats = C.categories || [];
-    var html = '<div class="chip' + (activeCat === "all" ? " on" : "") + '" data-cat="all">الكل</div>';
+    var html = '<button type="button" class="chip' + (activeCat === "all" ? " on" : "") + '" data-cat="all">الكل</button>';
     cats.forEach(function (c) {
-      html += '<div class="chip' + (activeCat === c.id ? " on" : "") + '" data-cat="' + SH.esc(c.id) + '">' + SH.esc(c.name) + '</div>';
+      html += '<button type="button" class="chip' + (activeCat === c.id ? " on" : "") + '" data-cat="' + SH.esc(c.id) + '">' + SH.esc(c.name) + '</button>';
     });
     box.innerHTML = html;
     Array.prototype.forEach.call(box.querySelectorAll(".chip"), function (el) {

@@ -65,10 +65,13 @@ button{font-family:inherit}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{
-  flex:none;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);
+  flex:none;padding:8px 14px;border:1px solid var(--line);font-family:inherit;border-radius:999px;background:var(--card);border:1px solid var(--line);
   color:#C6D2E4;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer
 }
 .chip.on{background:linear-gradient(160deg,#F7D07A,#D79A24);color:#20160A;border-color:transparent;font-weight:800}
+.chip,.fchip,.tab{background-clip:padding-box}
+button.chip,button.fchip,button.tab{border:1px solid var(--line);font-family:inherit}
+button.chip.on,button.fchip.on{border-color:transparent}
 
 /* ===== عناوين الأقسام ===== */
 .cat-head{display:flex;align-items:center;gap:8px;margin:18px 0 10px}
@@ -163,15 +166,15 @@ textarea.input{min-height:80px;resize:vertical}
 /* ===== كود الطلب ===== */
 .codebox{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:13px;background:var(--bg2);border:1px dashed var(--line);margin-bottom:9px}
 .codebox .k{font-size:11.5px;color:var(--muted)}
-.codebox .v{font-weight:800;font-size:16px;letter-spacing:1px;direction:ltr;text-align:right}
+.codebox .v{font-weight:800;font-size:15.5px;letter-spacing:.5px;direction:ltr;text-align:right;word-break:break-all;overflow-wrap:anywhere}
 
 /* ===== التبويبات (الإدارة) ===== */
 .tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);padding:5px;border-radius:13px;margin:12px 0}
-.tab{flex:1;text-align:center;padding:9px 6px;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}
+.tab{flex:1;text-align:center;padding:9px 6px;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;background:transparent;border:1px solid transparent;font-family:inherit}
 .tab.on{background:var(--card2);color:var(--gold)}
 .filter-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
 .filter-row::-webkit-scrollbar{display:none}
-.fchip{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:700;color:#C6D2E4;cursor:pointer}
+.fchip{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:700;color:#C6D2E4;cursor:pointer;font-family:inherit}
 .fchip.on{background:rgba(242,190,75,.14);border-color:rgba(242,190,75,.4);color:var(--gold)}
 
 /* ===== إحصائيات ===== */
