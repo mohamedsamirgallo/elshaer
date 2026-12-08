@@ -1,7 +1,7 @@
 /* ===== الشاعر — لوحة الإدارة ===== */
 (function () {
   var C = SH.cfg;
-  var state = { token: null, orders: [], services: [], filter: "all", tab: "orders" };
+  var state = { token: null, orders: [], services: [], filter: "all", tab: "orders", cat: "all" };
 
   function $(id) { return document.getElementById(id); }
 
@@ -51,7 +51,7 @@
     ]).then(function (res) {
       state.orders = res[0] || [];
       state.services = res[1] || [];
-      renderStats(); renderOrders(); renderServices();
+      renderStats(); renderOrders(); renderSvcCats(); renderServices();
     }).catch(function (e) {
       if (e.status === 401 || e.status === 403) { logout(); SH.toast("الجلسة خلصت، ادخل تاني", "err"); }
       else SH.toast(e.message || "مش قادر أحمّل البيانات", "err");
@@ -187,10 +187,29 @@
     '</details>';
   }
 
+  function renderSvcCats() {
+    var box = $("svcCats");
+    var cats = C.categories || [];
+    var html = '<div class="fchip' + (state.cat === "all" ? " on" : "") + '" data-cat="all">الكل</div>';
+    cats.forEach(function (c) {
+      html += '<div class="fchip' + (state.cat === c.id ? " on" : "") + '" data-cat="' + SH.esc(c.id) + '">' + SH.esc(c.name) + '</div>';
+    });
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll(".fchip"), function (el) {
+      el.onclick = function () {
+        state.cat = el.getAttribute("data-cat");
+        renderSvcCats(); renderServices();
+        $("addToggle").textContent = state.cat === "all" ? "+ إضافة خدمة جديدة" : "+ إضافة خدمة في «" + SH.cat(state.cat).name + "»";
+        if (state.cat !== "all") { $("a_cat").value = state.cat; }
+      };
+    });
+  }
+
   function renderServices() {
-    $("servicesList").innerHTML = state.services.length
-      ? state.services.map(serviceHtml).join("")
-      : '<div class="empty">مفيش خدمات. اضغط «إضافة خدمة جديدة».</div>';
+    var list = state.services.filter(function (s) { return state.cat === "all" || s.category === state.cat; });
+    $("servicesList").innerHTML = list.length
+      ? list.map(serviceHtml).join("")
+      : '<div class="empty">مفيش خدمات في القسم ده. اضغط «إضافة خدمة جديدة».</div>';
   }
 
   function saveService(id) {
@@ -373,7 +392,7 @@
     $("a_field").onchange = function () {
       $("a_fieldCustomWrap").style.display = $("a_field").value === "custom" ? "block" : "none";
     };
-    $("a_cat").innerHTML = catOptions((C.categories[0] || {}).id);
+    $("a_cat").innerHTML = catOptions(state.cat !== "all" ? state.cat : (C.categories[0] || {}).id);
     $("a_save").onclick = addService;
     renderFilters();
   }

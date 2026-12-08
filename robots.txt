@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /pay.html
+
+Sitemap: https://mohamedsamirgallo.github.io/elshaer/sitemap.xml
