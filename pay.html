@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <div class="appbar">
@@ -24,9 +24,9 @@
   <div id="app"></div>
 </div>
 
-<script src="config.js?v=1"></script>
-<script src="icons.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="config.js?v=2"></script>
+<script src="icons.js?v=2"></script>
+<script src="app.js?v=2"></script>
 <script>
 (function () {
   document.getElementById("backBtn").innerHTML = SH.icon("back");
@@ -44,8 +44,8 @@
     return;
   }
 
-  var amount = (saved && saved.price != null) ? saved.price : null;
-  var svcName = (saved && saved.service) || "";
+  var amount = (saved && saved.code === code && saved.price != null) ? saved.price : null;
+  var svcName = (saved && saved.code === code && saved.service) || "";
 
   function copyRow(label, value, hint) {
     return '<div class="codebox"><div><div class="k">' + label + '</div>' +
@@ -123,7 +123,21 @@
     });
   }
 
-  render();
+  /* السعر والخدمة من السيرفر — مش من المتصفح */
+  SH.api("/rest/v1/rpc/sh_track", { method: "POST", body: { p_code: code, p_secret: secret } })
+    .then(function (o) {
+      amount = o.price; svcName = o.service;
+      if (o.status !== "unpaid") {
+        app.innerHTML = '<div class="note ok" style="margin-top:14px">الطلب ده اتسجل واتأكد تحويله بالفعل. تقدر تتابع حالته.</div>' +
+          '<a class="btn btn-gold btn-block" href="track.html?code=' + encodeURIComponent(code) + '&s=' + encodeURIComponent(secret) + '">تتبع الطلب</a>';
+        return;
+      }
+      render();
+    })
+    .catch(function (e) {
+      app.innerHTML = '<div class="note err">' + SH.esc(e.message || "مش قادر أفتح الطلب") + '</div>' +
+        '<a class="btn btn-gold btn-block" href="index.html">الرئيسية</a>';
+    });
 })();
 </script>
 </body>
