@@ -356,6 +356,7 @@
         Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (x) { x.classList.toggle("on", x === t); });
         $("tabOrders").style.display = state.tab === "orders" ? "block" : "none";
         $("tabServices").style.display = state.tab === "services" ? "block" : "none";
+        $("tabAccount").style.display = state.tab === "account" ? "block" : "none";
       };
     });
 
@@ -394,7 +395,40 @@
     };
     $("a_cat").innerHTML = catOptions(state.cat !== "all" ? state.cat : (C.categories[0] || {}).id);
     $("a_save").onclick = addService;
+    $("p_save").onclick = changePassword;
     renderFilters();
+  }
+
+  function changePassword() {
+    var cur = $("p_cur").value, nw = $("p_new").value, nw2 = $("p_new2").value;
+    var msg = $("p_msg"), btn = $("p_save");
+    function fail(t) { msg.innerHTML = '<div class="note err" style="margin-top:10px">' + SH.esc(t) + '</div>'; }
+    if (!cur || !nw) return fail("اكتب الباسورد الحالي والجديد");
+    if (nw.length < 8) return fail("الباسورد الجديد لازم ٨ حروف على الأقل");
+    if (nw !== nw2) return fail("تأكيد الباسورد مش مطابق");
+    btn.disabled = true; btn.textContent = "بنغيّر…";
+    msg.innerHTML = "";
+    login(cur).then(function (d) {
+      return fetch(C.supabaseUrl + "/auth/v1/user", {
+        method: "PUT",
+        headers: {
+          "apikey": C.supabaseKey,
+          "Authorization": "Bearer " + d.access_token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ password: nw })
+      }).then(function (r) {
+        return r.text().then(function (t) {
+          var j = {}; try { j = JSON.parse(t); } catch (e) {}
+          if (!r.ok) throw new Error(j.msg || j.message || j.error_description || "مش قادر أغيّر الباسورد");
+          saveSession(d);
+          $("p_cur").value = ""; $("p_new").value = ""; $("p_new2").value = "";
+          msg.innerHTML = '<div class="note ok" style="margin-top:10px">الباسورد اتغيّر. استخدم الجديد في الدخول من المرة الجاية.</div>';
+        });
+      });
+    }).catch(function (e) {
+      fail(e.message === "Invalid login credentials" ? "الباسورد الحالي غلط" : (e.message || "حصل خطأ"));
+    }).then(function () { btn.disabled = false; btn.textContent = "تغيير الباسورد"; });
   }
 
   function showPanel() {
