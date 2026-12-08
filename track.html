@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080C13">
+<title>تتبع طلب — الشاعر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="appbar">
+  <div class="appbar-in">
+    <a class="icon-btn" href="index.html" aria-label="رجوع" id="backBtn"></a>
+    <div class="brand-txt"><div class="brand-name">تتبع طلب</div><div class="brand-sub">الشاعر</div></div>
+  </div>
+</div>
+<div class="wrap">
+  <div class="page-head"><div><h1>شوف حالة طلبك</h1>
+    <div class="page-sub">اكتب رقم الطلب (ORD-…) والرمز السري اللي جالك بعد الدفع.</div></div></div>
+  <div class="panel">
+    <div class="field"><label for="code">رقم الطلب</label>
+      <input class="input mono" id="code" placeholder="ORD-XXXXXX" autocapitalize="characters"></div>
+    <div class="field"><label for="secret">الرمز السري (٤ أرقام)</label>
+      <input class="input mono" id="secret" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+    <button class="btn btn-gold btn-block" id="go">اعرض حالة الطلب</button>
+  </div>
+  <div id="out"></div>
+</div>
+
+<script src="config.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  document.getElementById("backBtn").innerHTML = SH.icon("back");
+  var codeEl = document.getElementById("code"), secEl = document.getElementById("secret");
+  codeEl.value = SH.qs("code"); secEl.value = SH.qs("s");
+  var out = document.getElementById("out");
+
+  function steps(o) {
+    var order = ["unpaid", "pending", "confirmed"];
+    var idx = order.indexOf(o.status);
+    if (o.status === "rejected") idx = 1;
+    function step(on, t, d) {
+      return '<div class="step' + (on ? " on" : "") + '"><div class="dot">✓</div><div><div class="st-t">' + t + '</div><div class="st-d">' + d + '</div></div></div>';
+    }
+    var html = '<div class="steps">';
+    html += step(true, "الطلب اتسجل", SH.fmtDate(o.created_at));
+    html += step(o.status !== "unpaid", "التحويل اتأكد", o.paid_at ? SH.fmtDate(o.paid_at) : "مستني");
+    html += step(o.status === "confirmed", o.status === "rejected" ? "الطلب مرفوض" : "تم تأكيد الطلب",
+      o.status === "confirmed" ? SH.fmtDate(o.confirmed_at) : (o.status === "rejected" ? "راجع الملاحظة" : "مستني"));
+    html += "</div>";
+    return html;
+  }
+
+  function show(o) {
+    var m = SH.statusMeta(o.status);
+    var html = '<div class="panel">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+        '<div style="font-weight:800">' + SH.esc(o.service) + '</div>' +
+        '<span class="badge ' + m.cls + '">' + m.label + '</span></div>' +
+      '<div class="kv"><span class="k">رقم الطلب</span><span class="v mono">' + SH.esc(o.code) + '</span></div>' +
+      '<div class="kv"><span class="k">المبلغ</span><span class="v">' + SH.money(o.price) + '</span></div>' +
+      '<div class="kv"><span class="k">تاريخ الطلب</span><span class="v">' + SH.fmtDate(o.created_at) + '</span></div>' +
+      (o.admin_note ? '<div class="kv"><span class="k">ملاحظة</span><span class="v">' + SH.esc(o.admin_note) + '</span></div>' : '') +
+      '</div>' + steps(o);
+    if (o.status === "unpaid") html += '<a class="btn btn-gold btn-block" href="pay.html?code=' + encodeURIComponent(o.code) + '">كمّل الدفع</a>';
+    html += '<a class="btn btn-wa btn-block" style="margin-top:8px" href="' +
+      SH.waLink("استفسار عن الطلب " + o.code + " — " + o.service) + '" target="_blank" rel="noopener">' + SH.icon("wa") + ' كلّمنا على واتساب</a>';
+    out.innerHTML = html;
+  }
+
+  function lookup() {
+    var code = codeEl.value.trim(), secret = secEl.value.trim();
+    if (!code || !secret) { SH.toast("اكتب رقم الطلب والرمز السري", "err"); return; }
+    var btn = document.getElementById("go"); btn.disabled = true; btn.textContent = "بندوّر…";
+    SH.api("/rest/v1/rpc/sh_track", { method: "POST", body: { p_code: code, p_secret: secret } })
+      .then(function (o) { show(o); })
+      .catch(function (e) { out.innerHTML = '<div class="note err">' + SH.esc(e.message || "مفيش طلب بالبيانات دي") + '</div>'; })
+      .then(function () { btn.disabled = false; btn.textContent = "اعرض حالة الطلب"; });
+  }
+  document.getElementById("go").onclick = lookup;
+  if (codeEl.value && secEl.value) lookup();
+})();
+</script>
+</body>
+</html>

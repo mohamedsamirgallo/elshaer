@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080C13">
+<title>طلب خدمة — الشاعر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="appbar">
+  <div class="appbar-in">
+    <a class="icon-btn" href="index.html" aria-label="رجوع" id="backBtn"></a>
+    <div class="brand-txt"><div class="brand-name">اطلب خدمة</div><div class="brand-sub">الشاعر</div></div>
+    <div class="spacer"></div>
+    <a class="icon-btn" href="track.html" aria-label="تتبع طلب" id="trackBtn"></a>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="app"><div class="skel"></div><div class="skel"></div></div>
+  <div class="foot">الطلب الأساسي على واتساب — والصفحة دي خيار تاني لو تحب تسجّل الطلب وتتابعه من هنا.</div>
+</div>
+
+<script src="config.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  document.getElementById("backBtn").innerHTML = SH.icon("back");
+  document.getElementById("trackBtn").innerHTML = SH.icon("track");
+  var id = SH.qs("id");
+  var app = document.getElementById("app");
+
+  if (!id) {
+    app.innerHTML = '<div class="note err">مفيش خدمة محددة. ارجع للرئيسية واختار خدمة.</div>' +
+      '<a class="btn btn-gold btn-block" href="index.html">الرئيسية</a>';
+    return;
+  }
+
+  SH.api("/rest/v1/sh_services?select=*&id=eq." + encodeURIComponent(id) + "&active=eq.true")
+    .then(function (rows) {
+      var s = (rows || [])[0];
+      if (!s) throw new Error("الخدمة غير متاحة");
+      render(s);
+    })
+    .catch(function (e) {
+      app.innerHTML = '<div class="note err">' + SH.esc(e.message || "مش قادر أحمّل الخدمة") + '</div>' +
+        '<a class="btn btn-gold btn-block" href="index.html">الرئيسية</a>';
+    });
+
+  function render(s) {
+    var fieldLabel = s.field_label || "IMEI أو السيريال";
+    var html = '' +
+      '<div class="page-head"><div><h1>' + SH.esc(s.name) + '</h1>' +
+        '<div class="page-sub">' + SH.esc(s.description || "") + '</div></div></div>' +
+      '<div class="amount"><span>سعر الخدمة</span><b>' + SH.money(s.price) + '</b></div>' +
+      '<a class="btn btn-wa btn-block" href="' + SH.serviceWaLink(s) + '" target="_blank" rel="noopener" style="margin-bottom:14px">' +
+        SH.icon("wa") + ' اطلب على واتساب (أسرع)</a>' +
+      '<div class="panel">' +
+        '<div class="field"><label for="fv">' + SH.esc(fieldLabel) + (s.field_required ? ' *' : ' (اختياري)') + '</label>' +
+          '<input class="input" id="fv" placeholder="' + SH.esc(s.field_hint || "اكتب البيانات هنا") + '">' +
+          (s.field_hint ? '<div class="hint">' + SH.esc(s.field_hint) + '</div>' : '') + '</div>' +
+        '<div class="field"><label for="note">ملاحظات (اختياري)</label>' +
+          '<textarea class="input" id="note" placeholder="أي تفاصيل تحب تقولها لنا"></textarea></div>' +
+        '<div class="field"><label for="name">اسمك (اختياري)</label>' +
+          '<input class="input" id="name" placeholder="الاسم"></div>' +
+        '<div class="field"><label for="phone">رقم الواتساب بتاعك *</label>' +
+          '<input class="input" id="phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx">' +
+          '<div class="hint">عليه هنكلّمك ونسلّمك الخدمة.</div></div>' +
+        '<button class="btn btn-gold btn-block" id="go">متابعة للدفع — ' + SH.money(s.price) + '</button>' +
+        '<div class="note">بعد ما تدوس، هيظهرلك رقم المحفظة والمبلغ. حوّل وبعدين اكتب رقم المحوّل أو رقم العملية.</div>' +
+      '</div>';
+    app.innerHTML = html;
+
+    document.getElementById("go").onclick = function () {
+      var fv = document.getElementById("fv").value.trim();
+      var note = document.getElementById("note").value.trim();
+      var nm = document.getElementById("name").value.trim();
+      var ph = document.getElementById("phone").value.trim();
+      if (s.field_required && !fv) { SH.toast("اكتب " + fieldLabel, "err"); return; }
+      if (!/^[0-9+\s]{8,16}$/.test(ph)) { SH.toast("رقم الموبايل مش صحيح", "err"); return; }
+      var btn = this; btn.disabled = true; btn.textContent = "بنجهّز الطلب…";
+      SH.api("/rest/v1/rpc/sh_create_order", {
+        method: "POST",
+        body: { p_service_id: s.id, p_field: fv, p_note: note, p_name: nm, p_phone: ph }
+      }).then(function (r) {
+        sessionStorage.setItem("sh_order", JSON.stringify({
+          code: r.code, secret: r.secret, price: r.price, service: r.service, method: null, ref: null
+        }));
+        location.href = "pay.html?code=" + encodeURIComponent(r.code) + "&s=" + encodeURIComponent(r.secret);
+      }).catch(function (e) {
+        btn.disabled = false; btn.textContent = "متابعة للدفع — " + SH.money(s.price);
+        SH.toast(e.message || "حصل خطأ، جرّب تاني", "err");
+      });
+    };
+  }
+})();
+</script>
+</body>
+</html>

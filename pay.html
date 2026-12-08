@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080C13">
+<title>الدفع — الشاعر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="appbar">
+  <div class="appbar-in">
+    <a class="icon-btn" href="index.html" aria-label="رجوع" id="backBtn"></a>
+    <div class="brand-txt"><div class="brand-name">الدفع</div><div class="brand-sub">الشاعر</div></div>
+    <div class="spacer"></div>
+    <a class="icon-btn" href="track.html" aria-label="تتبع طلب" id="trackBtn"></a>
+  </div>
+</div>
+<div class="wrap">
+  <div id="app"></div>
+</div>
+
+<script src="config.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  document.getElementById("backBtn").innerHTML = SH.icon("back");
+  document.getElementById("trackBtn").innerHTML = SH.icon("track");
+  var C = SH.cfg, app = document.getElementById("app");
+  var code = SH.qs("code"), secret = SH.qs("s");
+  var saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem("sh_order") || "null"); } catch (e) { saved = null; }
+  if (!code && saved) code = saved.code;
+  if (!secret && saved) secret = saved.secret;
+
+  if (!code || !secret) {
+    app.innerHTML = '<div class="note err">مفيش طلب مفتوح. اطلب خدمة الأول.</div>' +
+      '<a class="btn btn-gold btn-block" href="index.html">الرئيسية</a>';
+    return;
+  }
+
+  var amount = (saved && saved.price != null) ? saved.price : null;
+  var svcName = (saved && saved.service) || "";
+
+  function copyRow(label, value, hint) {
+    return '<div class="codebox"><div><div class="k">' + label + '</div>' +
+      '<div class="v mono">' + SH.esc(value) + '</div>' +
+      (hint ? '<div class="k">' + hint + '</div>' : '') + '</div>' +
+      '<button class="btn btn-line" data-copy="' + SH.esc(value) + '">' + SH.icon("copy") + '</button></div>';
+  }
+
+  function render() {
+    app.innerHTML = '' +
+      '<div class="page-head"><div><h1>حوّل المبلغ وأكّد الطلب</h1>' +
+        '<div class="page-sub">' + SH.esc(svcName) + ' · رقم الطلب <span class="mono">' + SH.esc(code) + '</span></div></div></div>' +
+      (amount != null ? '<div class="amount"><span>المبلغ المطلوب بالظبط</span><b>' + SH.money(amount) + '</b></div>' : '') +
+      '<div class="panel">' +
+        '<div style="font-weight:800;font-size:13.5px;margin-bottom:8px">١) حوّل على أي وسيلة من دول</div>' +
+        copyRow("فودافون كاش", C.payment.vodafoneCash) +
+        copyRow("إنستا باي", C.payment.instaPay) +
+        copyRow("USDT (" + C.payment.usdtNetwork + ")", C.payment.usdt, "الشبكة: " + C.payment.usdtNetwork) +
+        '<div class="note warn">حوّل نفس المبلغ بالظبط. لو المبلغ مختلف هيتأخر التأكيد.</div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div style="font-weight:800;font-size:13.5px;margin-bottom:10px">٢) قولنا حوّلت منين</div>' +
+        '<div class="field"><label for="method">وسيلة التحويل</label>' +
+          '<select class="select" id="method">' +
+            '<option value="vodafone_cash">فودافون كاش</option>' +
+            '<option value="instapay">إنستا باي</option>' +
+            '<option value="usdt">USDT</option>' +
+          '</select></div>' +
+        '<div class="field"><label for="ref">الرقم اللي حوّلت منه أو رقم العملية (TxID)</label>' +
+          '<input class="input" id="ref" placeholder="01xxxxxxxxx أو رقم العملية"></div>' +
+        '<button class="btn btn-gold btn-block" id="done">حوّلت — أكّد الطلب</button>' +
+        '<div class="note">الأدمن بيراجع التحويل ويأكّد الطلب. هتتابع الحالة من صفحة التتبع برقم الطلب والرمز السري.</div>' +
+      '</div>';
+
+    Array.prototype.forEach.call(app.querySelectorAll("[data-copy]"), function (b) {
+      b.onclick = function () { SH.copy(b.getAttribute("data-copy")); };
+    });
+
+    document.getElementById("done").onclick = function () {
+      var method = document.getElementById("method").value;
+      var ref = document.getElementById("ref").value.trim();
+      if (!ref) { SH.toast("اكتب الرقم اللي حوّلت منه أو رقم العملية", "err"); return; }
+      var btn = this; btn.disabled = true; btn.textContent = "بنأكّد…";
+      SH.api("/rest/v1/rpc/sh_confirm_payment", {
+        method: "POST",
+        body: { p_code: code, p_secret: secret, p_method: method, p_ref: ref }
+      }).then(function () {
+        var o = saved || {}; o.method = method; o.ref = ref;
+        try { sessionStorage.setItem("sh_order", JSON.stringify(o)); } catch (e) {}
+        success(method, ref);
+      }).catch(function (e) {
+        btn.disabled = false; btn.textContent = "حوّلت — أكّد الطلب";
+        SH.toast(e.message || "حصل خطأ، جرّب تاني", "err");
+      });
+    };
+  }
+
+  function success(method, ref) {
+    var mName = { vodafone_cash: "فودافون كاش", instapay: "إنستا باي", usdt: "USDT" }[method] || method;
+    var msg = "طلب رقم " + code + "\n" + svcName + "\nحوّلت " + (amount != null ? SH.money(amount) : "") +
+      " عن طريق " + mName + "\nمن رقم/عملية: " + ref;
+    app.innerHTML = '' +
+      '<div class="note ok" style="margin-top:14px">وصلنا طلبك وهو دلوقتي <b>مستني تأكيد</b>. بنراجع التحويل ونأكّده في أقرب وقت.</div>' +
+      '<div class="panel">' +
+        '<div style="font-weight:800;margin-bottom:8px">احفظ البيانات دي</div>' +
+        copyRow("رقم الطلب", code) +
+        copyRow("الرمز السري", secret, "محتاجه مع رقم الطلب في صفحة التتبع") +
+        '<div class="note warn">الرمز السري بيظهر مرة واحدة. صوّر الشاشة أو انسخهم دلوقتي.</div>' +
+        '<a class="btn btn-gold btn-block" href="track.html?code=' + encodeURIComponent(code) + '&s=' + encodeURIComponent(secret) + '">تتبع الطلب</a>' +
+        '<a class="btn btn-wa btn-block" style="margin-top:8px" href="' + SH.waLink(msg) + '" target="_blank" rel="noopener">' +
+          SH.icon("wa") + ' ابعت التفاصيل على واتساب</a>' +
+      '</div>';
+    Array.prototype.forEach.call(app.querySelectorAll("[data-copy]"), function (b) {
+      b.onclick = function () { SH.copy(b.getAttribute("data-copy")); };
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

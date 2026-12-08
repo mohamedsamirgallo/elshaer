@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080C13">
+<title>الشاعر — خدمات الموبايل والآيفون</title>
+<meta name="description" content="الشاعر: تفعيل، كريديدت، أدوات للإيجار، فحص آيفون وآيباد، وخدمات آيفون. اطلب على واتساب أو من الموقع وتابع طلبك برمز سري.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="appbar">
+  <div class="appbar-in">
+    <div class="brand">
+      <div class="brand-mark">ش</div>
+      <div class="brand-txt">
+        <div class="brand-name" id="brandName">الشاعر</div>
+        <div class="brand-sub" id="brandSub">خدمات الموبايل والآيفون</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <a class="icon-btn" href="track.html" aria-label="تتبع طلب" id="trackBtn"></a>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>خدمات الموبايل والآيفون في مكان واحد</h1>
+    <p>اختار الخدمة وابعتلنا على واتساب في ثانية، أو اطلب من الموقع وتابع طلبك برمز سري.</p>
+    <div class="hero-cta">
+      <a class="btn btn-wa" id="waTop" target="_blank" rel="noopener"></a>
+      <a class="btn btn-ghost" href="track.html">تتبع طلب</a>
+    </div>
+  </div>
+
+  <div class="search">
+    <input id="q" type="search" placeholder="ابحث عن خدمة… مثال: فحص IMEI" autocomplete="off">
+    <span id="searchIcon"></span>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div id="list">
+    <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+  </div>
+
+  <div class="foot">
+    <div>الشاعر — خدمات الموبايل والآيفون</div>
+    <div><a href="track.html">تتبع طلب</a> · <a href="admin.html">لوحة الإدارة</a></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var C = SH.cfg;
+  document.title = C.brand + " — " + C.tagline;
+  document.getElementById("brandName").textContent = C.brand;
+  document.getElementById("brandSub").textContent = C.tagline;
+  document.getElementById("trackBtn").innerHTML = SH.icon("track");
+  document.getElementById("searchIcon").outerHTML = '<span id="searchIcon">' + SH.icon("search") + '</span>';
+  var waTop = document.getElementById("waTop");
+  waTop.href = SH.supportWaLink();
+  waTop.innerHTML = SH.icon("wa") + " اطلب على واتساب";
+
+  var services = [], activeCat = "all", query = "";
+
+  function cardHtml(s) {
+    var img = s.image_url
+      ? '<img src="' + SH.esc(s.image_url) + '" alt="" loading="lazy">'
+      : SH.icon(SH.cat(s.category).icon);
+    return '' +
+      '<div class="card">' +
+        '<div class="card-top">' +
+          '<div class="thumb">' + img + '</div>' +
+          '<div class="card-body">' +
+            '<div class="card-name">' + SH.esc(s.name) + '</div>' +
+            '<p class="card-desc">' + SH.esc(s.description || "") + '</p>' +
+          '</div>' +
+          '<div class="card-price">' + SH.money(s.price) + '</div>' +
+        '</div>' +
+        '<div class="card-actions">' +
+          '<a class="btn btn-wa" href="' + SH.serviceWaLink(s) + '" target="_blank" rel="noopener">' + SH.icon("wa") + ' اطلب واتساب</a>' +
+          '<a class="btn btn-line" href="order.html?id=' + encodeURIComponent(s.id) + '">اطلب من الموقع</a>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function render() {
+    var list = document.getElementById("list");
+    var q = query.trim().toLowerCase();
+    var items = services.filter(function (s) {
+      if (activeCat !== "all" && s.category !== activeCat) return false;
+      if (!q) return true;
+      return (s.name + " " + (s.description || "") + " " + (s.field_label || "")).toLowerCase().indexOf(q) >= 0;
+    });
+    if (!items.length) { list.innerHTML = '<div class="empty">مفيش خدمة بالاسم ده. جرّب كلمة تانية أو كلّمنا على واتساب.</div>'; return; }
+    var order = (C.categories || []).map(function (c) { return c.id; });
+    var groups = {};
+    items.forEach(function (s) { (groups[s.category] = groups[s.category] || []).push(s); });
+    var keys = Object.keys(groups).sort(function (a, b) {
+      var ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    var html = "";
+    keys.forEach(function (k) {
+      var c = SH.cat(k);
+      html += '<div class="cat-head"><span class="ic">' + SH.icon(c.icon) + '</span><h2>' + SH.esc(c.name) +
+        '</h2><span class="count">' + groups[k].length + '</span></div>';
+      groups[k].forEach(function (s) { html += cardHtml(s); });
+    });
+    list.innerHTML = html;
+  }
+
+  function renderChips() {
+    var box = document.getElementById("chips");
+    var cats = C.categories || [];
+    var html = '<div class="chip' + (activeCat === "all" ? " on" : "") + '" data-cat="all">الكل</div>';
+    cats.forEach(function (c) {
+      html += '<div class="chip' + (activeCat === c.id ? " on" : "") + '" data-cat="' + SH.esc(c.id) + '">' + SH.esc(c.name) + '</div>';
+    });
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll(".chip"), function (el) {
+      el.onclick = function () { activeCat = el.getAttribute("data-cat"); renderChips(); render(); };
+    });
+  }
+
+  document.getElementById("q").addEventListener("input", function (e) { query = e.target.value; render(); });
+
+  renderChips();
+  SH.api("/rest/v1/sh_services?select=*&active=eq.true&order=sort.asc")
+    .then(function (rows) { services = rows || []; render(); })
+    .catch(function (err) {
+      document.getElementById("list").innerHTML = '<div class="note err">مش قادر أحمّل الخدمات دلوقتي. جرّب تحدّث الصفحة، أو كلّمنا على واتساب.</div>';
+      console.error(err);
+    });
+})();
+</script>
+</body>
+</html>
