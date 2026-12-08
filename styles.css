@@ -233,4 +233,4 @@ textarea.input{min-height:80px;resize:vertical}
 /* ===== لوجو جالو في الفوتر ===== */
 .foot-brand{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.07)}
 .foot-brand .foot-copy{font-size:11px;color:var(--muted);font-weight:700}
-.foot-brand img{height:38px;width:auto;max-width:46vw;display:block;opacity:.95}
+.foot-brand img{height:42px;width:auto;max-width:46vw;display:block;opacity:.95}
